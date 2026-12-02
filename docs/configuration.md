@@ -36,12 +36,16 @@ There are two kinds of gateway configuration:
 | `gateway.adminReset`                                  | `false`     | Resets the bootstrap admin's password on start. Set for one upgrade, then unset. See [Recovering from a lockout](/docs/modules/authentication#recovering-from-a-lockout). |
 | `gateway.extraEnv`                                    | `[]`        | More environment variables, e.g. from a Secret, for `${VAR}` references.                                       |
 | `gateway.extraVolumes`, `gateway.extraVolumeMounts`   | `[]`        | Mount TLS stores; point store `location` at the mount path.                                                    |
-| `gateway.service.type`                                | `ClusterIP` | Use `LoadBalancer` or `NodePort` for clients outside the cluster, with `advertised.host` set to match.         |
+| `gateway.service.type`                                | `ClusterIP` | `LoadBalancer` or `NodePort` exposes the first listener's port only, so an external listener must be the first listener to be reached this way until the chart's Service port is decided. |
 | `gateway.replicaCount`, `gateway.resources`           | `1`, 512Mi–1Gi | The JVM heap is sized from the memory limit.                                                                |
 | `ingress.enabled`, `.host`, `.className`, `.tls`      | off         | Serves Studio and `/api`. The host must match `loginUrl`, `redirectUris` and `cors.allowedOrigins`.             |
 | `gateway.adminIngress.*`                              | off         | Exposes the admin API on its own host.                                                                         |
 
-The Service exposes the first listener's port and `admin.port`. When `advertised.host` is unset, the chart sets it to the Service's cluster DNS name.
+The Service exposes the first listener's port and `admin.port`. When the internal listener's `advertised.host` is unset, the chart sets it to the Service's cluster DNS name.
+
+The chart puts the Service DNS name on the first listener's `advertised.host` when that listener has none; listeners with their own host are left alone. The Service exposes only the first listener's port, and the gateway's port follows `listeners[0].port`.
+
+The chart does not render an external listener for you. Its values are described in [Exposing the gateway](/docs/expose-outside-cluster).
 
 ### Secrets
 
@@ -55,7 +59,35 @@ gateway:
     - name: KAFKA_PASSWORD
       valueFrom:
         secretKeyRef: { name: kafka-credentials, key: password }
+    - name: EXTERNAL_KEYSTORE_PASSWORD
+      valueFrom:
+        secretKeyRef: { name: kawa-external-tls, key: keystore-password }
+  extraVolumes:
+    - name: external-tls
+      secret:
+        secretName: kawa-external-tls
+  extraVolumeMounts:
+    - name: external-tls
+      mountPath: /etc/kawa/tls
+      readOnly: true
   config:
+    listeners:
+      - name: internal
+        port: 9092
+        securityProtocol: SASL_PLAINTEXT
+        advertised:
+          host: kawa.kafka.svc
+          port: 9092
+      - name: external
+        port: 9093
+        securityProtocol: SASL_SSL
+        tls:
+          keystore:
+            location: /etc/kawa/tls/external.p12
+            password: ${EXTERNAL_KEYSTORE_PASSWORD}
+        advertised:
+          host: kafka.example.com
+          port: 443
     clusters:
       default:
         bootstrapServers: [kafka.kafka.svc:9092]
@@ -82,16 +114,24 @@ ingress:
   host: studio.example.com
 ```
 
+- `internal` (9092) is for clients in the cluster. They connect to `kawa.kafka.svc:9092` and get that address back.
+- `external` (9093, `SASL_SSL`) is for clients outside the cluster. They connect to its address, `kafka.example.com:443`, and get that back. Its keystore must name `kafka.example.com`.
+- A client gets the advertised endpoint of the listener it connected to, not of the other listener.
+- The chart's Service exposes only the first listener's port, so `external` is not reachable through the chart Service yet. Its advertised address alone does not make it reachable.
+
 ## Gateway config
 
 The sections below are keys of `gateway.config`. It is strict: unknown keys and dynamic sections fail startup. Fields are optional unless marked required.
 
 ### listeners
 
-Client-facing listeners. Every entry is bound. Default: one `SASL_PLAINTEXT` listener on `0.0.0.0:9092`.
+Client-facing listeners. Every entry is bound, and each binds its own port: two listeners cannot share one. Default: one `SASL_PLAINTEXT` listener on `0.0.0.0:9092`.
+
+Each listener has a `name`, unique across `listeners`; startup fails on a duplicate. Each listener also has its own [`advertised`](#advertised) endpoint. A client gets the endpoint of the listener it connected to, so a client inside the cluster and a client outside it can each get an address they can reach. See [Exposing the gateway](/docs/expose-outside-cluster) for the external case.
 
 | Field              | Type   | Default          | Description                                                                                       |
 |--------------------|--------|------------------|---------------------------------------------------------------------------------------------------|
+| `name`             | string | required         | Unique across `listeners`. Required when there are two or more listeners.                         |
 | `host`             | string | `0.0.0.0`        | Bind address.                                                                                     |
 | `port`             | int    | `9092`           | Bind port. `0` is ephemeral.                                                                      |
 | `securityProtocol` | enum   | `SASL_PLAINTEXT` | `PLAINTEXT`, `SSL`, `SASL_PLAINTEXT` or `SASL_SSL`, as on a broker.                               |
@@ -151,15 +191,18 @@ The SASL identity kawa uses toward the brokers; broker ACLs apply to it. All fie
 
 ### advertised
 
-The endpoint kawa returns in Metadata and FindCoordinator responses, so all traffic flows through the gateway.
+The endpoint kawa returns in Metadata, DescribeCluster and FindCoordinator responses to clients that connected to a listener, so all traffic flows through the gateway. Each listener sets its own `advertised`. Clients get the endpoint of the listener they connected to.
 
-| Field    | Type   | Default     | Description                                          |
-|----------|--------|-------------|------------------------------------------------------|
-| `nodeId` | int    | `1`         | Advertised broker id.                                |
-| `host`   | string | `localhost` | Must resolve from the clients' network.              |
-| `port`   | int    | bound port  | `0` means the listener's bound port.                 |
+| Field    | Type   | Default     | Description                                                                 |
+|----------|--------|-------------|-----------------------------------------------------------------------------|
+| `host`   | string | `localhost` | Must resolve from the clients' network on that listener.                    |
+| `port`   | int    | bound port  | `0` means the listener's bound port.                                        |
 
-The top-level `advertised` applies to the first listener; further listeners use its host with their own bound port unless they set `advertised` themselves.
+The legacy top-level `advertised` is still supported. It takes the same `host` and `port` and maps onto the single listener, which needs no `name`, so a config with one listener behaves as before. The top-level form also takes `nodeId` (advertised broker id, default `1`).
+
+A listener without its own `advertised` advertises `localhost` with its own bound port. It does not use the top-level `advertised` host.
+
+Advertised ports are per listener. Use `port: 0` to advertise whatever port the listener bound.
 
 ### admin
 
