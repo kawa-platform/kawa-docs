@@ -7,14 +7,14 @@ sidebar_position: 1
 
 **A virtual topic is to a Kafka topic what a SQL view is to a table.** It is a topic name that exists only on the gateway, backed by a physical topic and optionally filtered. Clients produce, consume, commit offsets and join groups on it like on any topic, within the [limits of shared physical topics](#shared-physical-topics). Nothing is copied: partitions, offsets, retention and storage are the physical topic's.
 
-![Consumers use the virtual topics orders.eu, orders.us and orders, backed by the hidden physical topic orders-v2, next to the ordinary physical topic payments, which passes through unchanged](../../img/virtual-topics.svg)
+![Consumers use the virtual topics orders.eu, orders.us and orders, backed by the physical topic orders-v2, next to the ordinary physical topic payments, which passes through unchanged](../../img/virtual-topics.svg)
 
 That makes the topic name an interface you control, independent of where the data lives:
 
 - **Stable names**: clients bind to `orders`, not to `orders-v2`. Repointing a virtual topic switches producers at once, but committed offsets belong to the old physical topic: consumer groups restart on the new one from `auto.offset.reset`, so plan the cutover.
 - **Filtered views without copies**: one physical topic, many consumer-specific views. No stream-processing job, no duplicate storage; filtered records never leave the gateway.
 - **Per-view access**: ACLs apply to the virtual name, so a team can read `orders.eu` but not `orders-v2`.
-- **Hidden physical layout**: a physical topic behind a virtual topic is left out of Metadata (unless `exposePhysicalTopic`), so clients do not depend on its name. Other physical topics stay visible and usable as before.
+- **Hidden physical layout**: a client sees a physical topic under its own name only if it may DESCRIBE it, and sees each virtual topic under its own name if it may DESCRIBE that virtual topic. The physical layout is hidden only through [access control](/docs/modules/rbac): without RBAC, every client may DESCRIBE every topic, so clients see the physical topic and its virtual topics and can come to depend on its name. Other physical topics stay visible and usable as before.
 
 ## Definition
 
@@ -22,7 +22,6 @@ That makes the topic name an interface you control, independent of where the dat
 |-----------------------|----------|-------------------------------------------------------------------------------------|
 | `name`                | required | Name clients use. Unique on the gateway.                                            |
 | `topic`               | required | Physical topic. Need not exist yet.                                                 |
-| `exposePhysicalTopic` | `false`  | Also list the physical topic in Metadata.                                           |
 | `filter`              | none     | [Consume filter](#filters).                                                         |
 | `valueFormat`         | none     | [Value format](#value-formats), so `cel` filters see decoded values. Required with value steps or `convert`. |
 | `transformations`     | none     | [Transformation](/docs/modules/virtual-topics/transformations) steps, applied in order to each record on fetch. |
@@ -164,7 +163,7 @@ spec:
 |-----------------------|-------------------------------------------------------------------------------------|
 | `physicalTopic`       | Required. `topic` above.                                                            |
 | `virtualTopic`        | `name` above. Defaults to `metadata.name`; set it for names Kubernetes rejects. Immutable. |
-| `exposePhysicalTopic`, `filter`, `valueFormat`, `transformations` | As above.                               |
+| `filter`, `valueFormat`, `transformations` | As above.                               |
 | `deletionPolicy`      | `Delete` (default) removes the virtual topic on deletion, `Retain` keeps it.        |
 
 Ownership, adoption and status are described in [Kubernetes operator](/docs/operator#ownership).
