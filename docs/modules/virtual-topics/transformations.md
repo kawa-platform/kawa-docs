@@ -228,7 +228,7 @@ Records keep their offsets, timestamps and keys, and their headers unless [heade
 
 A change to the transformations applies from the next fetch response, also within a running consumer's fetch session.
 
-With [`exposePhysicalTopic`](/docs/modules/virtual-topics#definition), the physical topic fetched by its own name is served as stored, never transformed.
+A physical topic fetched by its own name is served as stored, never transformed.
 
 ## Performance
 

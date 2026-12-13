@@ -29,6 +29,12 @@ ACLs are grouped into roles, and roles are given to groups of clients:
 
 Operations mean what they mean in Kafka: producing needs `WRITE` on the topic, consuming needs `READ` on the topic and the group, creating topics needs `CREATE` on the cluster.
 
+Operations imply others, as in Kafka, on the same resource:
+
+- An `ALLOW` on `READ`, `WRITE`, `DELETE` or `ALTER` also grants `DESCRIBE`.
+- An `ALLOW` on `ALTER_CONFIGS` also grants `DESCRIBE_CONFIGS`.
+- A `DENY` applies only to the operation it names, or to every operation for `ALL`. `DENY READ` does not block `DESCRIBE`, and `DENY DESCRIBE` still hides a topic the client may `READ`.
+
 ## Managing
 
 Create roles and groups in Studio, which also shows each client's effective access, or declare them as operator resources. Changes apply live. Roles and groups owned by the operator can only be changed through their resources. Clients themselves are described in [Authentication](/docs/modules/authentication).

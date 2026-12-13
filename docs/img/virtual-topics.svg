@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 314" width="920" height="314" role="img" aria-labelledby="title desc">
   <title id="title">Virtual topics next to physical topics</title>
-  <desc id="desc">Consumers use the virtual topics orders.eu, orders.us and orders, and the physical topic payments. On the kawa gateway, orders.eu keeps records whose header region is eu, orders.us those whose region is us, and orders has no filter; all three map to the physical topic orders-v2, which is hidden from clients. payments is not a virtual topic and passes through unchanged.</desc>
+  <desc id="desc">Consumers use the virtual topics orders.eu, orders.us and orders, and the physical topic payments. On the kawa gateway, orders.eu keeps records whose header region is eu, orders.us those whose region is us, and orders has no filter; all three map to the physical topic orders-v2, which only clients with DESCRIBE on it can see. payments is not a virtual topic and passes through unchanged.</desc>
   <style>
     /* kawa-design tokens (tokens.css): dark by default, like kawa studio; light follows the viewer's theme. */
     svg {
@@ -126,7 +126,7 @@
   <line class="divider" x1="710" y1="94" x2="874" y2="94"/>
   <rect class="row" x="710" y="144" width="164" height="40" rx="10"/>
   <text class="mono" x="726" y="163">orders-v2</text>
-  <text class="d" x="726" y="177" style="font-size: 10.5px">hidden from clients</text>
+  <text class="d" x="726" y="177" style="font-size: 10.5px">hidden without DESCRIBE</text>
   <rect class="row" x="710" y="236" width="164" height="32" rx="10"/>
   <text class="mono" x="726" y="257">payments</text>
 
