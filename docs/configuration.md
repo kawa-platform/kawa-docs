@@ -12,18 +12,18 @@ There are two kinds of gateway configuration:
 - **Static**: `gateway.config`, read at startup. Holds listeners, the upstream cluster, the advertised endpoint, the admin server and the config topic name. A change rolls the gateway pods.
 - **Dynamic**: stored in the [config topic](#config-topic) and changed through the admin API, Studio or the operator. Applies live.
 
-| Section                                                       | Kind    | Changed through                           |
-|---------------------------------------------------------------|---------|-------------------------------------------|
-| `listeners`, `clusters`, `advertised`, `admin`, `configTopic` | Static  | Chart values                              |
-| `auth.brokerAuth`                                             | Static  | Chart values                              |
-| `virtualTopics`                                               | Dynamic | `/topics`, Studio, the operator           |
-| `auth.clients`, client mechanisms                             | Dynamic | `/auth/clients`, Studio                   |
-| `rbac`                                                        | Dynamic | `/rbac`, Studio                           |
-| `governance`                                                  | Dynamic | `/governance`, Studio                     |
-| `adminUsers`                                                  | Dynamic | `/admin/users`, Studio                    |
-| `modules`                                                     | Dynamic | `/modules`, Studio                        |
-| `oauthClients`                                                | Dynamic | Studio                                    |
-| `virtualClusters`                                             | Dynamic | `/virtual-clusters`                       |
+| Section                                                                  | Kind    | Changed through                  |
+|--------------------------------------------------------------------------|---------|----------------------------------|
+| `listeners`, `clusters`, `advertised`, `admin`, `metrics`, `configTopic` | Static  | Chart values                     |
+| `auth.brokerAuth`                                                        | Static  | Chart values                     |
+| `virtualTopics`                                                          | Dynamic | `/topics`, Studio, the operator  |
+| `auth.clients`, client mechanisms                                        | Dynamic | `/auth/clients`, Studio          |
+| `rbac`                                                                   | Dynamic | `/rbac`, Studio                  |
+| `governance`                                                             | Dynamic | `/governance`, Studio            |
+| `adminUsers`                                                             | Dynamic | `/admin/users`, Studio           |
+| `modules`                                                                | Dynamic | `/modules`, Studio               |
+| `oauthClients`                                                           | Dynamic | Studio                           |
+| `virtualClusters`                                                        | Dynamic | `/virtual-clusters`              |
 
 ## Chart values
 
@@ -268,6 +268,14 @@ With `oauth`, startup fails with one message naming every missing setting: `logi
 | `clientIdMetadataDocuments` | list | `[]`  | `https` URLs of the [client ID metadata documents](/docs/modules/mcp#client-id-metadata-documents) allowed to sign in. Empty: any. |
 
 See [Authentication](/docs/modules/authentication#studio-and-the-admin-api) for admin users and sign-in.
+
+### metrics
+
+Prometheus metrics at `GET /metrics` on the admin port. See [Metrics](/docs/metrics).
+
+| Field     | Type | Default | Description                                                                 |
+|-----------|------|---------|-----------------------------------------------------------------------------|
+| `enabled` | bool | `true`  | `false` turns the endpoint off: `/metrics` answers 404.                    |
 
 ## Config topic
 
