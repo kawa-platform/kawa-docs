@@ -271,11 +271,13 @@ See [Authentication](/docs/modules/authentication#studio-and-the-admin-api) for 
 
 ### metrics
 
-Prometheus metrics at `GET /metrics` on the admin port. See [Metrics](/docs/metrics).
+Prometheus metrics at `GET /metrics` on the admin port, or on `port` when it is set. See [Metrics](/docs/metrics).
 
-| Field     | Type | Default | Description                                                                 |
-|-----------|------|---------|-----------------------------------------------------------------------------|
-| `enabled` | bool | `true`  | `false` turns the endpoint off: `/metrics` answers 404.                    |
+| Field     | Type   | Default      | Description                                                               |
+|-----------|--------|--------------|---------------------------------------------------------------------------|
+| `enabled` | bool   | `true`       | `false` turns the endpoint off: `/metrics` answers 404.                    |
+| `port`    | int    | admin port   | Separate port serving only `GET /metrics`. Unset: the admin port.         |
+| `host`    | string | `admin.host` | Bind address of the metrics port. Needs a `port` other than `admin.port`. |
 
 ## Config topic
 
