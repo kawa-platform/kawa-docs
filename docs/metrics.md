@@ -5,19 +5,32 @@ sidebar_position: 4.5
 
 # Metrics
 
-**The gateway serves Prometheus metrics at `GET /metrics` on the admin port.** Prometheus scrapes it in the Prometheus text format.
+**The gateway serves Prometheus metrics at `GET /metrics` on the admin port by default, or on its own port with `metrics.port`.** Prometheus scrapes it in the Prometheus text format.
 
 The endpoint needs no authentication and is served whether the [admin API](/docs/configuration#admin) is enabled or not. It is configured with [`metrics.enabled`](/docs/configuration#metrics).
 
 :::warning
-`/metrics` is unauthenticated. An ingress or proxy that forwards to the admin port, such as the Helm chart's admin ingress or Studio's `/api` proxy, also exposes `/metrics`. Block the `/metrics` path there. The chart and Studio do not block it yet; support is planned.
+`/metrics` is unauthenticated. An ingress or proxy that forwards to the admin port, such as the Helm chart's admin ingress or Studio's `/api` proxy, also exposes `/metrics`. Set [`metrics.port`](/docs/configuration#metrics) so `/metrics` is never routed there. Otherwise block the `/metrics` path in that ingress or proxy. The chart and Studio do not block it.
 :::
 
 ## Configuration
 
-| Field     | Type | Default | Description                                                                 |
-|-----------|------|---------|-----------------------------------------------------------------------------|
-| `enabled` | bool | `true`  | `false` turns the endpoint off: `/metrics` answers 404.                    |
+| Field     | Type   | Default      | Description                                                               |
+|-----------|--------|--------------|---------------------------------------------------------------------------|
+| `enabled` | bool   | `true`       | `false` turns the endpoint off: `/metrics` answers 404.                    |
+| `port`    | int    | admin port   | Separate port serving only `GET /metrics`. Unset: the admin port.         |
+| `host`    | string | `admin.host` | Bind address of the metrics port. Needs a `port` other than `admin.port`. |
+
+Serve `/metrics` on its own port. The admin port then answers `/metrics` with 404:
+
+```yaml title="gateway.config (metrics)"
+metrics:
+  port: 9404
+```
+
+`host` sets the bind address of that port and defaults to `admin.host`. It is valid only with a `port` that differs from `admin.port`; otherwise the gateway refuses to start.
+
+Turn the endpoint off. Nothing listens on the metrics port and `/metrics` answers 404 everywhere:
 
 ```yaml title="gateway.config (metrics)"
 metrics:
@@ -49,7 +62,7 @@ The endpoint also exports the standard JVM, process and system meters: `jvm_*`, 
 
 ## Prometheus
 
-Scrape the admin port. In the cluster, with the Service from [Getting started](/docs/getting-started):
+Scrape `/metrics` on the admin port, or on the metrics port when [`metrics.port`](/docs/configuration#metrics) is set. With the admin port, in the cluster and with the Service from [Getting started](/docs/getting-started):
 
 ```yaml title="prometheus.yml"
 scrape_configs:
@@ -58,6 +71,18 @@ scrape_configs:
     static_configs:
       - targets: ['kawa-gateway.kawa.svc:8080']
 ```
+
+With `metrics.port: 9404`, the scrape target uses that port instead:
+
+```yaml title="prometheus.yml"
+scrape_configs:
+  - job_name: kawa
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['kawa-gateway.kawa.svc:9404']
+```
+
+The chart's Service exposes only the first listener's port and `admin.port` (see [Configuration](/docs/configuration)). Add the metrics port to the Service before this target resolves in the cluster.
 
 Request rate per API and result:
 
