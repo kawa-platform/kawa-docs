@@ -41,17 +41,17 @@ metrics:
 
 `api` is the Kafka API name, such as `Produce` or `Fetch`.
 
-| Metric                                    | Labels            | Description                                                                 |
-|-------------------------------------------|-------------------|-----------------------------------------------------------------------------|
-| `gateway_requests_total`                  | `api`, `result`   | Requests received. Counted for every request.                              |
-| `gateway_responses_total`                 | `api`, `result`   | Responses sent. `result` is `ok` or `error`.                               |
-| `gateway_request_latency_seconds`         | `api`             | Histogram, buckets from 100 µs to 10 s. Recorded only for requests forwarded to a broker, from receipt to the forwarded response. |
-| `gateway_connections_client_active`       |                   | Open client connections.                                                    |
-| `gateway_connections_broker_active`       |                   | Open broker connections.                                                    |
-| `gateway_bytes_in_total`                  |                   | Bytes received on client connections, including TLS.                       |
-| `gateway_bytes_out_total`                 |                   | Bytes sent on client connections, including TLS.                           |
+| Metric                             | Labels          | Description |
+|------------------------------------|-----------------|-------------|
+| `kawa_requests_total`              | `api`, `result` | Requests received. Counted for every request. |
+| `kawa_responses_total`             | `api`, `result` | Responses sent. `result` is `ok` or `error`. |
+| `kawa_request_duration_seconds`    | `api`           | Histogram, buckets from 100 µs to 10 s. Recorded only for requests forwarded to a broker, from receipt to the forwarded response. |
+| `kawa_connections_client_active`   |                 | Open client connections. |
+| `kawa_connections_broker_active`   |                 | Open broker connections. |
+| `kawa_client_received_bytes_total` |                 | Bytes received on client connections, including TLS. |
+| `kawa_client_sent_bytes_total`     |                 | Bytes sent on client connections, including TLS. |
 
-`gateway_requests_total` and `gateway_responses_total` take these `result` values:
+`kawa_requests_total` and `kawa_responses_total` take these `result` values:
 
 - **Requests**: `forwarded`, `routed`, `answered-locally`, `short-circuited`, `rejected-unauthenticated`.
 - **Responses**: `ok`, `error`.
@@ -87,13 +87,13 @@ The chart's Service exposes only the first listener's port and `admin.port` (see
 Request rate per API and result:
 
 ```promql title="requests per second"
-sum by (api, result) (rate(gateway_requests_total[5m]))
+sum by (api, result) (rate(kawa_requests_total[5m]))
 ```
 
 p99 latency of forwarded requests per API:
 
 ```promql title="p99 latency"
-histogram_quantile(0.99, sum by (le, api) (rate(gateway_request_latency_seconds_bucket[5m])))
+histogram_quantile(0.99, sum by (le, api) (rate(kawa_request_duration_seconds_bucket[5m])))
 ```
 
 ## See also
