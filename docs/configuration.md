@@ -14,7 +14,7 @@ There are two kinds of gateway configuration:
 
 | Section                                                       | Kind    | Changed through                           |
 |---------------------------------------------------------------|---------|-------------------------------------------|
-| `listeners`, `clusters`, `advertised`, `admin`, `configTopic` | Static  | Chart values                              |
+| `listeners`, `clusters`, `advertised`, `admin`, `configTopic`, `flowsTopic` | Static  | Chart values                              |
 | `auth.brokerAuth`                                             | Static  | Chart values                              |
 | `virtualTopics`                                               | Dynamic | `/topics`, Studio, the operator           |
 | `auth.clients`, client mechanisms                             | Dynamic | `/auth/clients`, Studio                   |
@@ -24,6 +24,9 @@ There are two kinds of gateway configuration:
 | `modules`                                                     | Dynamic | `/modules`, Studio                        |
 | `oauthClients`                                                | Dynamic | Studio                                    |
 | `virtualClusters`                                             | Dynamic | `/virtual-clusters`                       |
+| `dataFlows`                                                   | Dynamic | Admin API                                 |
+
+`flowsTopic` and `dataFlows` belong to the [data flows](/docs/modules/data-flows) module.
 
 ## Chart values
 

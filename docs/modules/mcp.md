@@ -72,6 +72,10 @@ Clients in a browser send an `Origin` header; kawa accepts their calls to `/mcp`
 | `list_consumer_groups`    | Every group on the cluster with its state and [lag](#consumer-group-lag).   |
 | `describe_consumer_group` | One group: its members and their partitions, and the lag per partition.     |
 | `peek_records`            | Records of a physical topic: offsets, timestamps, keys and, on request, decoded values. See [Peeking records](#peeking-records). |
+| `get_topic_flows`         | A topic's writers and readers, with principal, consumer group for readers, and first and last seen. Its direct lineage in and out, exact or inferred, and what lies downstream. Needs the [data flows](/docs/modules/data-flows) module on. |
+| `get_application_flows`   | An application's topics read and written, with consumer group for reads, and its lineage, one entry per principal. Needs the [data flows](/docs/modules/data-flows) module on. |
+
+Both flow tools take an optional `window`: `15m`, `1h`, `24h`, `7d` or `30d`, default `7d`. `get_application_flows` also takes an optional `principal`, for when several principals use the same application name.
 
 An unknown topic or group is a tool error that names it; an invalid argument is a tool error that says why.
 
