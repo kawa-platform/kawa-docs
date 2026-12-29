@@ -11,7 +11,7 @@ sidebar_position: 1
 
 That makes the topic name an interface you control, independent of where the data lives:
 
-- **Stable names**: clients bind to `orders`, not to `orders-v2`.
+- **An alias for clients**: clients use `orders`; the data is in `orders-v2`.
 - **Filtered views without copies**: one physical topic, many consumer-specific views. No stream-processing job, no duplicate storage; filtered records never leave the gateway.
 - **Per-view access**: ACLs apply to the virtual name, so a team can read `orders.eu` but not `orders-v2`.
 - **Hidden physical layout**: a client sees a physical topic under its own name only if it may DESCRIBE it, and sees each virtual topic under its own name if it may DESCRIBE that virtual topic. The physical layout is hidden only through [access control](/docs/modules/rbac): without RBAC, every client may DESCRIBE every topic, so clients see the physical topic and its virtual topics and can come to depend on its name. Other physical topics stay visible and usable as before.
@@ -32,17 +32,17 @@ A name that is both virtual and physical resolves to the virtual topic.
 
 Several virtual topics can be backed by the same physical topic, such as `orders.eu` and `orders.us` on `orders-v2`. The broker keeps records, fetch positions and committed offsets per physical partition, so two of those names in one request or one consumer group would collide:
 
-- **One name per request**: a produce, fetch, list-offsets, offset-commit or offset-fetch request that names two virtual topics backed by the same physical topic is refused with `INVALID_REQUEST` and not sent to the broker. So is a group join whose subscription does.
+- **One name per request**: a produce, fetch, list-offsets, offset-commit or offset-fetch request that names two virtual topics backed by the same physical topic is refused with `INVALID_REQUEST` and not sent to the broker.
+- **One name per consumer group**: subscribe to only one name for the same physical topic. A consumer of `orders.eu` must not also subscribe to `orders.us` or to `orders-v2`: the gateway refuses that with `INVALID_REQUEST`. One case gives no error: a `classic` consumer of both `orders.eu` and `orders-v2`. Avoid it too, because the two names overwrite each other's committed offsets.
 - **One name per client**: to write to several of them, use one producer per virtual topic. To read several, use one consumer group, with one consumer, per virtual topic.
 
 The gateway cannot catch two members of one group that each subscribe to a different virtual topic on the same physical topic, or a group that switches from one such virtual topic to another and resumes from the old one's committed offsets.
 
 ## Consumer group protocols
 
-Consumers can use both group protocols on a virtual topic: `classic`, and `consumer` from [KIP-848](https://cwiki.apache.org/confluence/display/KAFKA/KIP-848%3A+The+Next+Generation+of+the+Consumer+Rebalance+Protocol). Two things differ with `group.protocol=consumer`:
+Consumers can use both group protocols on a virtual topic: `classic`, and `consumer` from [KIP-848](https://cwiki.apache.org/confluence/display/KAFKA/KIP-848%3A+The+Next+Generation+of+the+Consumer+Rebalance+Protocol).
 
-- **Virtual and physical name together**: a subscription that names a virtual topic and its own physical topic is refused with `INVALID_REQUEST`, like one that names two virtual topics on the same physical topic. The error says which names to choose between. A `classic` consumer is not refused, but reading both names at once is not supported.
-- **Regex subscriptions**: the broker evaluates a `SubscriptionPattern`, so it matches physical topic names only. Subscribe to virtual topics by name.
+A `SubscriptionPattern` does not match virtual topics: the broker evaluates it, and it knows only physical topic names.
 
 ## Filters
 
