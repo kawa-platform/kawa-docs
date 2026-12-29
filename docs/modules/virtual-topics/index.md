@@ -11,7 +11,7 @@ sidebar_position: 1
 
 That makes the topic name an interface you control, independent of where the data lives:
 
-- **Stable names**: clients bind to `orders`, not to `orders-v2`. Repointing a virtual topic switches producers at once, but committed offsets belong to the old physical topic: consumer groups restart on the new one from `auto.offset.reset`, so plan the cutover. Stop the consumers of the virtual topic first: a running consumer can carry its offsets over to the new topic, and then skips records or starts at the wrong place.
+- **Stable names**: clients bind to `orders`, not to `orders-v2`.
 - **Filtered views without copies**: one physical topic, many consumer-specific views. No stream-processing job, no duplicate storage; filtered records never leave the gateway.
 - **Per-view access**: ACLs apply to the virtual name, so a team can read `orders.eu` but not `orders-v2`.
 - **Hidden physical layout**: a client sees a physical topic under its own name only if it may DESCRIBE it, and sees each virtual topic under its own name if it may DESCRIBE that virtual topic. The physical layout is hidden only through [access control](/docs/modules/rbac): without RBAC, every client may DESCRIBE every topic, so clients see the physical topic and its virtual topics and can come to depend on its name. Other physical topics stay visible and usable as before.
@@ -21,7 +21,7 @@ That makes the topic name an interface you control, independent of where the dat
 | Field                 | Default  | Description                                                                         |
 |-----------------------|----------|-------------------------------------------------------------------------------------|
 | `name`                | required | Name clients use. Unique on the gateway.                                            |
-| `topic`               | required | Physical topic. Need not exist yet.                                                 |
+| `topic`               | required | Physical topic. Need not exist yet. Changing it under running consumers is not supported: they can skip records.                                                 |
 | `filter`              | none     | [Consume filter](#filters).                                                         |
 | `valueFormat`         | none     | [Value format](#value-formats), so `cel` filters see decoded values. Required with value steps or `convert`. |
 | `transformations`     | none     | [Transformation](/docs/modules/virtual-topics/transformations) steps, applied in order to each record on fetch. |
