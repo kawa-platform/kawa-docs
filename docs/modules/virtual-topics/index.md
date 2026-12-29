@@ -45,7 +45,7 @@ The gateway refuses this only when a single consumer subscribes to them. You get
 - the group switches from one to the other later, and resumes from the old one's offsets
 - a `classic` consumer subscribes to a virtual topic and its physical topic, such as `orders.eu` and `orders-v2`
 
-Use a separate consumer group per virtual topic.
+**You can still read them all**: give each virtual topic its own consumer group, for example one group for `orders.eu` and another for `orders.us`. Each group then keeps its own offsets.
 
 :::
 
