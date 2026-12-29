@@ -11,7 +11,7 @@ sidebar_position: 1
 
 That makes the topic name an interface you control, independent of where the data lives:
 
-- **Stable names**: clients bind to `orders`, not to `orders-v2`. Repointing a virtual topic switches producers at once, but committed offsets belong to the old physical topic: consumer groups restart on the new one from `auto.offset.reset`, so plan the cutover.
+- **Stable names**: clients bind to `orders`, not to `orders-v2`. Repointing a virtual topic switches producers at once, but committed offsets belong to the old physical topic: consumer groups restart on the new one from `auto.offset.reset`, so plan the cutover. Stop the consumers of the virtual topic first: a running consumer can carry its offsets over to the new topic, and then skips records or starts at the wrong place.
 - **Filtered views without copies**: one physical topic, many consumer-specific views. No stream-processing job, no duplicate storage; filtered records never leave the gateway.
 - **Per-view access**: ACLs apply to the virtual name, so a team can read `orders.eu` but not `orders-v2`.
 - **Hidden physical layout**: a client sees a physical topic under its own name only if it may DESCRIBE it, and sees each virtual topic under its own name if it may DESCRIBE that virtual topic. The physical layout is hidden only through [access control](/docs/modules/rbac): without RBAC, every client may DESCRIBE every topic, so clients see the physical topic and its virtual topics and can come to depend on its name. Other physical topics stay visible and usable as before.
@@ -35,7 +35,14 @@ Several virtual topics can be backed by the same physical topic, such as `orders
 - **One name per request**: a produce, fetch, list-offsets, offset-commit or offset-fetch request that names two virtual topics backed by the same physical topic is refused with `INVALID_REQUEST` and not sent to the broker. So is a group join whose subscription does.
 - **One name per client**: to write to several of them, use one producer per virtual topic. To read several, use one consumer group, with one consumer, per virtual topic.
 
-The gateway cannot catch two members of one group that each subscribe to a different virtual topic on the same physical topic, or a group that switches from one such virtual topic to another and resumes from the old one's committed offsets. The consumer group protocol of [KIP-848](https://cwiki.apache.org/confluence/display/KAFKA/KIP-848%3A+The+Next+Generation+of+the+Consumer+Rebalance+Protocol) (`group.protocol=consumer`) is not supported on virtual topics yet.
+The gateway cannot catch two members of one group that each subscribe to a different virtual topic on the same physical topic, or a group that switches from one such virtual topic to another and resumes from the old one's committed offsets.
+
+## Consumer group protocols
+
+Consumers can use both group protocols on a virtual topic: `classic`, and `consumer` from [KIP-848](https://cwiki.apache.org/confluence/display/KAFKA/KIP-848%3A+The+Next+Generation+of+the+Consumer+Rebalance+Protocol). Two things differ with `group.protocol=consumer`:
+
+- **Virtual and physical name together**: a subscription that names a virtual topic and its own physical topic is refused with `INVALID_REQUEST`, like one that names two virtual topics on the same physical topic. The error says which names to choose between. A `classic` consumer is not refused, but reading both names at once is not supported.
+- **Regex subscriptions**: the broker evaluates a `SubscriptionPattern`, so it matches physical topic names only. Subscribe to virtual topics by name.
 
 ## Filters
 
