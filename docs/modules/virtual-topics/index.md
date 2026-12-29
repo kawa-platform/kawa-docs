@@ -53,7 +53,15 @@ The gateway refuses this only when a single consumer subscribes to them. You get
 
 Consumers can use both group protocols on a virtual topic: `classic`, and `consumer` from [KIP-848](https://cwiki.apache.org/confluence/display/KAFKA/KIP-848%3A+The+Next+Generation+of+the+Consumer+Rebalance+Protocol).
 
-A `SubscriptionPattern` does not match virtual topics: the broker evaluates it, and it knows only physical topic names.
+:::warning[`SubscriptionPattern` does not find virtual topics]
+
+With `group.protocol=consumer`, a consumer can subscribe with a `SubscriptionPattern`: a regex that the broker matches, not the client. The broker knows only physical topics, so it never finds a virtual one.
+
+For example, `orders.eu` and `orders.us` are virtual topics backed by `orders-v2`. A consumer that subscribes to the pattern `orders.*` gets `orders-v2` itself: every record, without the filters of `orders.eu` and `orders.us`.
+
+Subscribe to virtual topics by name instead.
+
+:::
 
 ## Filters
 
