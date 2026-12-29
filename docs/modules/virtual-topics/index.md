@@ -33,10 +33,21 @@ A name that is both virtual and physical resolves to the virtual topic.
 Several virtual topics can be backed by the same physical topic, such as `orders.eu` and `orders.us` on `orders-v2`. The broker keeps records, fetch positions and committed offsets per physical partition, so two of those names in one request or one consumer group would collide:
 
 - **One name per request**: a produce, fetch, list-offsets, offset-commit or offset-fetch request that names two virtual topics backed by the same physical topic is refused with `INVALID_REQUEST` and not sent to the broker.
-- **One name per consumer group**: subscribe to only one name for the same physical topic. A consumer of `orders.eu` must not also subscribe to `orders.us` or to `orders-v2`: the gateway refuses that with `INVALID_REQUEST`. One case gives no error: a `classic` consumer of both `orders.eu` and `orders-v2`. Avoid it too, because the two names overwrite each other's committed offsets.
-- **One name per client**: to write to several of them, use one producer per virtual topic. To read several, use one consumer group, with one consumer, per virtual topic.
+- **One name per producer**: to write to several of them, use one producer per virtual topic.
 
-The gateway cannot catch two members of one group that each subscribe to a different virtual topic on the same physical topic, or a group that switches from one such virtual topic to another and resumes from the old one's committed offsets.
+:::warning[One virtual topic per physical topic in a consumer group]
+
+Multiple virtual topics backed by the same physical topic are not supported in one consumer group. The broker keeps one committed offset per group and physical partition, so the virtual topics overwrite each other's progress and consumers skip or reread records.
+
+The gateway refuses this only when a single consumer subscribes to them. You get **no error** when:
+
+- two consumers in the group each subscribe to a different one, such as `orders.eu` and `orders.us`
+- the group switches from one to the other later, and resumes from the old one's offsets
+- a `classic` consumer subscribes to a virtual topic and its physical topic, such as `orders.eu` and `orders-v2`
+
+Use a separate consumer group per virtual topic.
+
+:::
 
 ## Consumer group protocols
 
