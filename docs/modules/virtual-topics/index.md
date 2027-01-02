@@ -55,15 +55,34 @@ The gateway refuses this only when a single consumer subscribes to them. You get
 
 Consumers can use both group protocols on a virtual topic: `classic`, and `consumer` from [KIP-848](https://cwiki.apache.org/confluence/display/KAFKA/KIP-848%3A+The+Next+Generation+of+the+Consumer+Rebalance+Protocol).
 
-:::warning[`SubscriptionPattern` is refused]
+### Subscribing with a pattern
 
-With `group.protocol=consumer`, a consumer can subscribe with a `SubscriptionPattern`: a regex that the broker matches, not the client. While the virtual topics module is on, the consumer fails with an `InvalidRequestException` that says to subscribe by topic name or with a `java.util.regex.Pattern`. This happens whatever the pattern matches, also when no virtual topic is configured.
+Kafka has two ways to subscribe with a regex. They look alike, but differ in who matches the topic names:
 
-The broker matches the pattern against physical topics, so a consumer could read `orders-v2` without the filters of `orders.eu` and `orders.us`.
+| | `Pattern` | `SubscriptionPattern` |
+|---|---|---|
+| Class | `java.util.regex.Pattern` | `org.apache.kafka.clients.consumer.SubscriptionPattern` |
+| Matched by | the consumer | the Kafka broker |
+| Group protocol | `classic` and `consumer` | `consumer` only |
+| With virtual topics | supported | **not supported** |
 
-Subscribe by name, or with a `java.util.regex.Pattern`: the client matches it itself and finds virtual topics, on both group protocols. The limit of [one virtual topic per physical topic](#shared-physical-topics) applies to what it matches.
+```java
+// Supported: the consumer matches the topic names it gets from the gateway
+consumer.subscribe(Pattern.compile("orders\\.eu.*"));
+
+// Not supported: the broker matches, and it knows only physical topics
+consumer.subscribe(new SubscriptionPattern("orders\\.eu.*"));
+```
+
+:::warning[`SubscriptionPattern` is not supported]
+
+While the virtual topics module is on, the gateway refuses every `SubscriptionPattern`, also one meant for a physical topic. The consumer fails with an `InvalidRequestException`.
+
+The broker does not know virtual topics. With the pattern `orders.*`, a consumer would read the physical topic `orders-v2` without the filters of `orders.eu` and `orders.us`.
 
 :::
+
+Make sure a `Pattern` does not match several topics backed by the same physical topic. For example, `orders.*` matches both `orders.eu` and `orders.us`, and [one consumer group cannot read both](#shared-physical-topics).
 
 ## Filters
 
