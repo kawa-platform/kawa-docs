@@ -28,6 +28,8 @@ That makes the topic name an interface you control, independent of where the dat
 
 A name that is both virtual and physical resolves to the virtual topic.
 
+A virtual topic has its own topic id, which clients can look it up by, for example with `Admin.describeTopics`. The id stays the same as long as the virtual name and the physical topic do. It can be unknown for about 10 seconds after the physical topic was created or recreated.
+
 ## Shared physical topics
 
 Several virtual topics can be backed by the same physical topic, such as `orders.eu` and `orders.us` on `orders-v2`. The broker keeps records, fetch positions and committed offsets per physical partition, so two of those names in one request or one consumer group would collide:
@@ -53,13 +55,13 @@ The gateway refuses this only when a single consumer subscribes to them. You get
 
 Consumers can use both group protocols on a virtual topic: `classic`, and `consumer` from [KIP-848](https://cwiki.apache.org/confluence/display/KAFKA/KIP-848%3A+The+Next+Generation+of+the+Consumer+Rebalance+Protocol).
 
-:::warning[`SubscriptionPattern` does not find virtual topics]
+:::warning[`SubscriptionPattern` is refused]
 
-With `group.protocol=consumer`, a consumer can subscribe with a `SubscriptionPattern`: a regex that the broker matches, not the client. The broker knows only physical topics, so it never finds a virtual one.
+With `group.protocol=consumer`, a consumer can subscribe with a `SubscriptionPattern`: a regex that the broker matches, not the client. While the virtual topics module is on, the consumer fails with an `InvalidRequestException` that says to subscribe by topic name or with a `java.util.regex.Pattern`. This happens whatever the pattern matches, also when no virtual topic is configured.
 
-For example, `orders.eu` and `orders.us` are virtual topics backed by `orders-v2`. A consumer that subscribes to the pattern `orders.*` gets `orders-v2` itself: every record, without the filters of `orders.eu` and `orders.us`.
+The broker matches the pattern against physical topics, so a consumer could read `orders-v2` without the filters of `orders.eu` and `orders.us`.
 
-Subscribe to virtual topics by name instead.
+Subscribe by name, or with a `java.util.regex.Pattern`: the client matches it itself and finds virtual topics, on both group protocols. The limit of [one virtual topic per physical topic](#shared-physical-topics) applies to what it matches.
 
 :::
 
